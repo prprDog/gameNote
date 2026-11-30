@@ -74,7 +74,7 @@ private fun AppRoot() {
     val updateInfo by UpdateUi.available.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
     var addOpen by remember { mutableStateOf(false) }
-    var groupOpen by remember { mutableStateOf(false) }
+    var showGroups by remember { mutableStateOf(false) }
     var groupMenu by remember { mutableStateOf<String?>(null) }
     var menuApp by remember { mutableStateOf<TrackedApp?>(null) }
 
@@ -95,58 +95,62 @@ private fun AppRoot() {
         }
     }
 
-    Scaffold(
-        floatingActionButton = {
-            if (tab == 0) {
-                FloatingActionButton(
-                    onClick = { addOpen = true },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "添加游戏")
+    if (showGroups) {
+        GroupManagementScreen(state = state, onBack = { showGroups = false })
+    } else {
+        Scaffold(
+            floatingActionButton = {
+                if (tab == 0) {
+                    FloatingActionButton(
+                        onClick = { addOpen = true },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "添加游戏")
+                    }
+                }
+            },
+            bottomBar = {
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        icon = { Icon(Icons.Default.Check, contentDescription = null) },
+                        label = { Text("今日") }
+                    )
+                    NavigationBarItem(
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
+                        label = { Text("历史") }
+                    )
+                    NavigationBarItem(
+                        selected = tab == 2,
+                        onClick = { tab = 2 },
+                        icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                        label = { Text("设置") }
+                    )
                 }
             }
-        },
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    icon = { Icon(Icons.Default.Check, contentDescription = null) },
-                    label = { Text("今日") }
-                )
-                NavigationBarItem(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
-                    label = { Text("历史") }
-                )
-                NavigationBarItem(
-                    selected = tab == 2,
-                    onClick = { tab = 2 },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { Text("设置") }
-                )
-            }
-        }
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when (tab) {
-                0 -> TodayScreen(
-                    state = state,
-                    onLongPress = { menuApp = it },
-                    onLongPressGroup = { groupMenu = it },
-                    onAdd = { addOpen = true },
-                    onOpenSettings = { tab = 2 }
-                )
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                when (tab) {
+                    0 -> TodayScreen(
+                        state = state,
+                        onLongPress = { menuApp = it },
+                        onLongPressGroup = { groupMenu = it },
+                        onAdd = { addOpen = true },
+                        onOpenSettings = { tab = 2 }
+                    )
 
-                1 -> HistoryScreen(state)
+                    1 -> HistoryScreen(state)
 
-                else -> SettingsScreen(
-                    state = state,
-                    onAdd = { addOpen = true },
-                    onManageGroups = { groupOpen = true }
-                )
+                    else -> SettingsScreen(
+                        state = state,
+                        onAdd = { addOpen = true },
+                        onManageGroups = { showGroups = true }
+                    )
+                }
             }
         }
     }
@@ -161,13 +165,9 @@ private fun AppRoot() {
             onDismiss = { menuApp = null },
             onManageGroups = {
                 menuApp = null
-                groupOpen = true
+                showGroups = true
             }
         )
-    }
-
-    if (groupOpen) {
-        GroupManagerDialog(onDismiss = { groupOpen = false })
     }
 
     groupMenu?.let { group ->
@@ -176,7 +176,7 @@ private fun AppRoot() {
             onDismiss = { groupMenu = null },
             onManageGroups = {
                 groupMenu = null
-                groupOpen = true
+                showGroups = true
             }
         )
     }

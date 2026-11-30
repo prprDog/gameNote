@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 图标主色，可用于启动页 / 主题色 -->
+    <color name="ic_launcher_background">#5B46E8</color>
+    <color name="brand_violet">#5B46E8</color>
+    <color name="brand_violet_light">#8B5CF6</color>
+    <color name="brand_check">#0DA271</color>
+</resources>

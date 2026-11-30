@@ -147,7 +147,7 @@ private fun dayColor(state: AppState, day: LocalDate?): Color {
     val ratio = if (target == 0) 0f else done.toFloat() / target
     return when {
         ratio <= 0f -> MaterialTheme.colorScheme.surfaceVariant
-        ratio >= 1f -> MaterialTheme.colorScheme.primary
+        ratio >= 1f -> doneColor()
         else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.22f + 0.6f * ratio)
     }
 }
@@ -182,7 +182,7 @@ private fun StreakRow(app: TrackedApp, state: AppState, showGroup: Boolean = fal
             if (streak > 0) "连续 $streak 天" else "未连续",
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (streak >= 7) FontWeight.Bold else FontWeight.Normal,
-            color = if (streak > 0) MaterialTheme.colorScheme.primary
+            color = if (streak > 0) doneColor()
             else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.End
         )

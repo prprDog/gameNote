@@ -285,12 +285,6 @@ fun GroupMenuDialog(group: String, onDismiss: () -> Unit, onManageGroups: () -> 
                 }
                 MenuAction("重命名") { renaming = true }
                 MenuAction("新建分组…") { creating = true }
-                if (state.groups.size > 1) {
-                    MenuAction("删除这个分组（游戏移到第一个组）", danger = true) {
-                        Tasks.deleteGroup(ctx, group)
-                        onDismiss()
-                    }
-                }
                 MenuAction("分组管理…") { onManageGroups() }
                 if (index < 0) {
                     Text(
@@ -481,85 +475,6 @@ fun GroupPickDialog(current: String, onDismiss: () -> Unit, onPicked: (String) -
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("取消") } }
     )
-}
-
-@Composable
-fun GroupManagerDialog(onDismiss: () -> Unit) {
-    val ctx = LocalContext.current
-    val state = Store.state.collectAsState().value
-    var newName by remember { mutableStateOf("") }
-    var renaming by remember { mutableStateOf<String?>(null) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("分组管理") },
-        text = {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = newName,
-                        onValueChange = { newName = it },
-                        singleLine = true,
-                        label = { Text("新分组名") },
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    TextButton(onClick = {
-                        Tasks.addGroup(ctx, newName)
-                        newName = ""
-                    }) { Text("添加") }
-                }
-                Spacer(Modifier.height(8.dp))
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    state.groups.forEachIndexed { index, g ->
-                        val count = state.apps.count { it.group == g }
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "$g（$count）",
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            CompactButton("↑", enabled = index > 0) {
-                                Tasks.moveGroup(ctx, g, true)
-                            }
-                            CompactButton("↓", enabled = index < state.groups.size - 1) {
-                                Tasks.moveGroup(ctx, g, false)
-                            }
-                            CompactButton("改名") { renaming = g }
-                            CompactButton("删除") { Tasks.deleteGroup(ctx, g) }
-                        }
-                        Divider(color = MaterialTheme.colorScheme.surfaceVariant)
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("完成") } }
-    )
-
-    renaming?.let { old ->
-        RenameGroupDialog(
-            old = old,
-            onDismiss = { renaming = null },
-            onDone = { renaming = null }
-        )
-    }
-}
-
-@Composable
-private fun CompactButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
-    ) {
-        Text(text, style = MaterialTheme.typography.labelMedium)
-    }
 }
 
 @Composable

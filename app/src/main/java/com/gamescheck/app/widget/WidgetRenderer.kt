@@ -42,7 +42,7 @@ object WidgetRenderer {
         val maxRows = ((hDp - 58) / 25).coerceIn(1, 7)
 
         val rv = RemoteViews(ctx.packageName, R.layout.widget_main)
-        rv.setTextViewText(R.id.widget_title, "今日打卡")
+        rv.setTextViewText(R.id.widget_title, ctx.getString(R.string.app_name))
         rv.setTextViewText(R.id.widget_progress_text, "$done/$target")
         val pct = if (target > 0) done * 100 / target else 0
         rv.setProgressBar(R.id.widget_progress, 100, pct, false)

@@ -196,7 +196,7 @@ private fun GroupHeader(
         Text(
             "$done/$total",
             style = MaterialTheme.typography.labelMedium,
-            color = if (total > 0 && done >= total) MaterialTheme.colorScheme.primary
+            color = if (total > 0 && done >= total) doneColor()
             else MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.weight(1f))
@@ -316,13 +316,25 @@ private fun EmptyCard(onAdd: () -> Unit) {
             .padding(16.dp, 8.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("还没有添加游戏", style = MaterialTheme.typography.titleMedium)
+        Column(
+            Modifier
+                .padding(20.dp)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "还没有添加游戏",
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
             Spacer(Modifier.height(4.dp))
             Text(
                 "添加你每天想登录的游戏，超过阈值自动打勾",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = onAdd) {
@@ -516,13 +528,13 @@ private fun AppRow(
                     done -> Box(
                         Modifier
                             .size(22.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            .background(doneColor(), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Default.Check,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            tint = Color.White,
                             modifier = Modifier.size(15.dp)
                         )
                     }

@@ -152,7 +152,7 @@ fun SettingsScreen(state: AppState, onAdd: () -> Unit, onManageGroups: () -> Uni
         }
 
         Text(
-            "今日打卡 v${UpdateChecker.currentVersion()} · 数据仅存本机",
+            "玩了吗 v${UpdateChecker.currentVersion()} · 数据仅存本机",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(4.dp)

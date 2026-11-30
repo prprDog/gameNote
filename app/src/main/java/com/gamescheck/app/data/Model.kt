@@ -124,6 +124,24 @@ data class AppState(
 
     fun isCollapsed(group: String): Boolean = collapsed.contains(group)
 
+    /** 某分组今天的总前台分钟数 */
+    fun groupMinutesToday(date: String, group: String): Int =
+        apps.filter { it.group == group && !it.archived }.sumOf { statOf(date, it.pkg).minutes }
+
+    /** 某分组在已保存记录（最多 90 天）里的累计分钟数 */
+    fun groupMinutesTotal(group: String): Int {
+        val pkgs = apps.filter { it.group == group }.map { it.pkg }
+        if (pkgs.isEmpty()) return 0
+        var sum = 0
+        records.values.forEach { rec ->
+            pkgs.forEach { pkg -> sum += rec.stats[pkg]?.minutes ?: 0 }
+        }
+        return sum
+    }
+
+    fun appsOfGroup(group: String, includeArchived: Boolean = true): List<TrackedApp> =
+        orderedForDisplay(includeArchived = true).filter { it.group == group && (includeArchived || !it.archived) }
+
     /** 某个分组今天的 (已完成, 目标数)，跳过的游戏不计入目标 */
     fun groupProgress(date: String, group: String): Pair<Int, Int> {
         val list = apps.filter { it.group == group && !it.archived }

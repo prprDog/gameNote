@@ -151,4 +151,34 @@ object Tasks {
         }
         WidgetRenderer.updateAll(ctx)
     }
+
+    /** 删除分组但保留历史：组内游戏转成归档（不再提醒、不计入完成率，历史与连续天数保留） */
+    fun deleteGroupKeepHistory(ctx: Context, group: String) {
+        Store.update { s ->
+            if (s.groups.size <= 1) return@update
+            s.apps.filter { it.group == group }.forEach { it.archived = true }
+            s.groups.remove(group)
+            s.collapsed.remove(group)
+            if (s.settings.lastAddGroup == group) {
+                s.settings.lastAddGroup = s.groups.firstOrNull() ?: DEFAULT_GROUP
+            }
+        }
+        WidgetRenderer.updateAll(ctx)
+    }
+
+    /** 彻底删除分组：组内游戏与历史记录一起删掉 */
+    fun deleteGroupHard(ctx: Context, group: String) {
+        Store.update { s ->
+            if (s.groups.size <= 1) return@update
+            val pkgs = s.apps.filter { it.group == group }.map { it.pkg }
+            s.apps.removeAll { it.group == group }
+            s.records.values.forEach { rec -> pkgs.forEach { rec.stats.remove(it) } }
+            s.groups.remove(group)
+            s.collapsed.remove(group)
+            if (s.settings.lastAddGroup == group) {
+                s.settings.lastAddGroup = s.groups.firstOrNull() ?: DEFAULT_GROUP
+            }
+        }
+        WidgetRenderer.updateAll(ctx)
+    }
 }
