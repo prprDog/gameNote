@@ -100,3 +100,31 @@ $env:JAVA_HOME='C:\Program Files\Java\jdk-18.0.1.1'
 - 使用情况权限被关闭时无法自动打勾，只能手动标记。
 - 若 ROM 把后台任务和闹钟都杀掉，提醒会延迟或不响（体检页会提示）。
 - 历史保留 90 天（超过的自动清理），导入功能暂未实现（导出为 JSON 文本）。
+
+## 11. 发布与自动更新
+
+### CI（GitHub Actions）
+
+`.github/workflows/release.yml`：
+
+- 触发：push 到 `main`（纯 md 变更忽略）或手动 Run workflow
+- 版本：取最新 `v*` tag 的补丁号 +1（首个为 `v1.1.0`），`versionCode = commit 数 + 2`（单调递增）
+- 签名：`KEYSTORE_BASE64` 等 4 个 Secrets 解出 keystore 与 `app/signing.properties`
+- 产物：`gamescheck-v<版本>.apk` + `.sha256`，随 release notes（自动生成）发布
+
+### App 内更新
+
+- 检查：启动时静默检查（24h 节流）+ 设置页「检查更新」；读 `releases/latest`
+- 提示：对话框显示版本号 / 更新说明 / 包大小
+- 下载：前台服务（`dataSync`）+ 通知进度 + 断点续传（`.part` + Range）
+- 校验：下载完比对 `.sha256` asset，失败删除重下
+- 安装：FileProvider + `REQUEST_INSTALL_PACKAGES`，通知点击才进安装器
+- 缓存：`files/update/` 只留当前版本，`.part` 保留 1 天，设置页可一键清理
+
+### 版本号对照
+
+| 位置 | 值 |
+| --- | --- |
+| 首个 release | v1.1.0（versionCode = commit 数 + 2） |
+| 之后每次 push | 自动 +1 补丁号 |
+| 想跳小版本 | 手动打 tag `v1.2.0` 后 push（下一次构建从 1.2.1 起） |
