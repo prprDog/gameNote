@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">今日打卡</string>
+    <string name="widget_name">今日打卡</string>
+    <string name="widget_desc">显示今天还没登录的游戏和完成进度</string>
+</resources>
