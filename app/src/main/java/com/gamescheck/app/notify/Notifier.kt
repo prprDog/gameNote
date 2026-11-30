@@ -34,12 +34,13 @@ object Notifier {
         }
     }
 
-    fun showPending(ctx: Context, pending: List<TrackedApp>) {
+    /** 展示合并提醒；返回是否真的发出（权限被拒时返回 false） */
+    fun showPending(ctx: Context, pending: List<TrackedApp>): Boolean {
         if (pending.isEmpty()) {
             cancel(ctx)
-            return
+            return false
         }
-        if (!Permissions.notificationsEnabled(ctx)) return
+        if (!Permissions.notificationsEnabled(ctx)) return false
         ensureChannel(ctx)
 
         val first = pending.first()
@@ -76,8 +77,10 @@ object Notifier {
 
         try {
             NotificationManagerCompat.from(ctx).notify(ID, builder.build())
+            return true
         } catch (t: Throwable) {
             // 权限被撤销时静默失败
+            return false
         }
     }
 

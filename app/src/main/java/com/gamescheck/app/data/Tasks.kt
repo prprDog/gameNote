@@ -2,9 +2,11 @@ package com.gamescheck.app.data
 
 import android.content.Context
 import android.content.Intent
+import com.gamescheck.app.notify.ReminderScheduler
 import com.gamescheck.app.usage.TodaySync
 import com.gamescheck.app.util.DateUtils
 import com.gamescheck.app.widget.WidgetRenderer
+import java.util.UUID
 
 object Tasks {
 
@@ -42,6 +44,7 @@ object Tasks {
     fun toggleArchive(ctx: Context, pkg: String) {
         Store.update { s -> s.appOf(pkg)?.archived = !(s.appOf(pkg)?.archived ?: false) }
         WidgetRenderer.updateAll(ctx)
+        ReminderScheduler.schedule(ctx)
     }
 
     fun move(ctx: Context, pkg: String, up: Boolean) {
@@ -71,6 +74,17 @@ object Tasks {
         WidgetRenderer.updateAll(ctx)
     }
 
+    /** 保存单款游戏的提醒方式与自定义时间段 */
+    fun setReminder(ctx: Context, pkg: String, mode: Int, windows: List<TimeWindow>) {
+        Store.update { s ->
+            s.appOf(pkg)?.let { app ->
+                app.reminderMode = mode
+                app.windows = windows.take(MAX_REMINDER_WINDOWS).toMutableList()
+            }
+        }
+        WidgetRenderer.updateAll(ctx)
+    }
+
     fun removeKeepHistory(ctx: Context, pkg: String) {
         Store.update { it.apps.removeAll { a -> a.pkg == pkg } }
         WidgetRenderer.updateAll(ctx)
@@ -95,6 +109,40 @@ object Tasks {
             }
         }
         WidgetRenderer.updateAll(ctx)
+    }
+
+    /** 添加一个不在手机上的自定义条目；名字为空或已存在同名时返回 false */
+    fun addCustomApp(ctx: Context, label: String, group: String = DEFAULT_GROUP): Boolean {
+        val name = label.trim()
+        if (name.isEmpty()) return false
+        if (Store.snapshot().apps.any { it.label.equals(name, ignoreCase = true) }) return false
+        Store.update { s ->
+            val order = (s.apps.maxOfOrNull { it.order } ?: 0) + 1
+            s.apps.add(
+                TrackedApp(
+                    pkg = "custom:" + UUID.randomUUID(),
+                    label = name,
+                    group = group,
+                    order = order,
+                    custom = true
+                )
+            )
+        }
+        WidgetRenderer.updateAll(ctx)
+        ReminderScheduler.schedule(ctx)
+        return true
+    }
+
+    /** 重命名条目；名字为空或与其它条目重名时返回 false */
+    fun renameApp(ctx: Context, pkg: String, label: String): Boolean {
+        val name = label.trim()
+        if (name.isEmpty()) return false
+        if (Store.snapshot().apps.any { it.pkg != pkg && it.label.equals(name, ignoreCase = true) }) {
+            return false
+        }
+        Store.update { s -> s.appOf(pkg)?.label = name }
+        WidgetRenderer.updateAll(ctx)
+        return true
     }
 
     fun toggleGroupCollapsed(ctx: Context, group: String) {

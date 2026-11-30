@@ -1,5 +1,6 @@
 package com.gamescheck.app.ui
 
+import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -68,6 +69,7 @@ import com.gamescheck.app.util.AppIcons
 import com.gamescheck.app.util.DateUtils
 import com.gamescheck.app.util.Permissions
 import kotlinx.coroutines.launch
+import java.time.LocalTime
 import kotlin.math.roundToInt
 
 private val ACTION_WIDTH = 168.dp
@@ -265,7 +267,7 @@ private fun SummaryCard(state: AppState, done: Int, target: Int) {
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    "${s.windowStart}–${s.windowEnd} · 每 ${s.intervalMinutes} 分钟提醒",
+                    "默认 ${s.windowStart}–${s.windowEnd} · 每 ${s.intervalMinutes} 分钟检查",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -478,6 +480,12 @@ private fun AppRow(
                         onClick = {
                             if (open) {
                                 onOpenChange(false)
+                            } else if (app.custom) {
+                                Toast.makeText(
+                                    ctx,
+                                    "自定义应用无法直接启动，左滑或长按可标记完成",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             } else if (AppScanner.isInstalled(ctx, app.pkg)) {
                                 Tasks.launch(ctx, app.pkg)
                             }
@@ -488,7 +496,7 @@ private fun AppRow(
                     .padding(horizontal = 16.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AppIcon(app.pkg, 42.dp, if (done) 0.45f else 1f)
+                AppIcon(app.pkg, 42.dp, if (done) 0.45f else 1f, label = app.label, custom = app.custom)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -514,9 +522,27 @@ private fun AppRow(
                                     .padding(horizontal = 6.dp, vertical = 1.dp)
                             )
                         }
+                        if (!done && !st.skipped &&
+                            state.isInReminderWindow(app, LocalTime.now())
+                        ) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "该玩了",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                maxLines = 1,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(MaterialTheme.colorScheme.primary)
+                                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                            )
+                        }
                     }
-                    val sub = if (st.minutes > 0) "${st.minutes} 分钟 · 阈值 $threshold′"
-                    else "今天还没打开 · 阈值 $threshold′"
+                    val sub = when {
+                        app.custom -> "手动勾选完成"
+                        st.minutes > 0 -> "${st.minutes} 分钟 · 阈值 $threshold′"
+                        else -> "今天还没打开 · 阈值 $threshold′"
+                    }
                     Text(
                         sub,
                         style = MaterialTheme.typography.bodySmall,
@@ -557,9 +583,11 @@ private fun AppRow(
 }
 
 @Composable
-fun AppIcon(pkg: String, size: Dp, alpha: Float = 1f) {
+fun AppIcon(pkg: String, size: Dp, alpha: Float = 1f, label: String? = null, custom: Boolean = false) {
     val ctx = LocalContext.current
-    val bmp: ImageBitmap? = remember(pkg) { AppIcons.image(ctx, pkg) }
+    val bmp: ImageBitmap? = remember(pkg, label, custom) {
+        if (custom) AppIcons.letterImage(label ?: pkg) else AppIcons.image(ctx, pkg)
+    }
     if (bmp != null) {
         Image(
             bitmap = bmp,

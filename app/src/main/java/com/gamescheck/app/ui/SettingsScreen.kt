@@ -70,9 +70,15 @@ fun SettingsScreen(state: AppState, onAdd: () -> Unit, onManageGroups: () -> Uni
                 Store.update { it.settings.notifyEnabled = on }
                 if (on) ReminderScheduler.schedule(ctx) else ReminderScheduler.cancel(ctx)
             }
-            SettingRow("提醒时间", "${s.windowStart} – ${s.windowEnd}") { windowOpen = true }
-            SettingRow("提醒间隔", "每 ${s.intervalMinutes} 分钟") { intervalOpen = true }
+            SettingRow("默认提醒时间", "${s.windowStart} – ${s.windowEnd}") { windowOpen = true }
+            SettingRow("检查间隔", "每 ${s.intervalMinutes} 分钟检查一次") { intervalOpen = true }
             SettingRow("默认阈值", "${s.defaultThreshold} 分钟") { thresholdOpen = true }
+            Text(
+                "以上为默认值；单款游戏可在今日页长按 → 提醒与完成，单独设置时间段和阈值，或直接关闭提醒。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
         }
 
         GroupCard("游戏") {

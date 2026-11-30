@@ -54,7 +54,8 @@ object WidgetRenderer {
             else -> {
                 pending.take(maxRows).forEach { app ->
                     val row = RemoteViews(ctx.packageName, R.layout.widget_row)
-                    val icon = AppIcons.bitmap(ctx, app.pkg, 64)
+                    val icon = if (app.custom) AppIcons.letterBitmap(app.label, 64)
+                    else AppIcons.bitmap(ctx, app.pkg, 64)
                     if (icon != null) {
                         row.setImageViewBitmap(R.id.row_icon, icon)
                     } else {

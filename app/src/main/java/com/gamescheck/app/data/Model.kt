@@ -1,9 +1,56 @@
 package com.gamescheck.app.data
 
+import com.gamescheck.app.util.DateUtils
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalTime
 
 const val DEFAULT_GROUP = "每日必登"
+
+/** 提醒方式：跟随全局默认窗口 */
+const val REMINDER_FOLLOW = 0
+
+/** 提醒方式：自定义时间段 */
+const val REMINDER_CUSTOM = 1
+
+/** 提醒方式：关闭提醒（仍计入完成统计） */
+const val REMINDER_OFF = 2
+
+/** 每款游戏最多可设置的时间段数量 */
+const val MAX_REMINDER_WINDOWS = 3
+
+/** 同一款游戏两次提醒之间的最小间隔 */
+const val NOTIFY_GAP_MS = 60L * 60L * 1000L
+
+/** 一段提醒时间，半开区间 [start, end)，不支持跨午夜 */
+data class TimeWindow(val start: String, val end: String) {
+    val startTime: LocalTime? get() = DateUtils.parseTime(start)
+    val endTime: LocalTime? get() = DateUtils.parseTime(end)
+
+    fun isValid(): Boolean {
+        val s = startTime ?: return false
+        val e = endTime ?: return false
+        return e.isAfter(s)
+    }
+
+    fun contains(t: LocalTime): Boolean {
+        val s = startTime ?: return false
+        val e = endTime ?: return false
+        return !t.isBefore(s) && t.isBefore(e)
+    }
+
+    fun label(): String = "$start–$end"
+
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("s", start)
+        put("e", end)
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject): TimeWindow =
+            TimeWindow(o.optString("s", ""), o.optString("e", ""))
+    }
+}
 
 data class TrackedApp(
     val pkg: String,
@@ -12,7 +59,11 @@ data class TrackedApp(
     var pinned: Boolean = false,
     var archived: Boolean = false,
     var thresholdOverride: Int = 0,
-    var order: Int = 0
+    var order: Int = 0,
+    var reminderMode: Int = REMINDER_FOLLOW,
+    var windows: MutableList<TimeWindow> = mutableListOf(),
+    /** 自定义条目：系统里没有这个应用，只能手动勾选完成 */
+    var custom: Boolean = false
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("pkg", pkg)
@@ -22,6 +73,9 @@ data class TrackedApp(
         put("archived", archived)
         put("thr", thresholdOverride)
         put("order", order)
+        put("rm", reminderMode)
+        put("wins", JSONArray().apply { windows.forEach { put(it.toJson()) } })
+        put("cus", custom)
     }
 
     companion object {
@@ -32,7 +86,16 @@ data class TrackedApp(
             pinned = o.optBoolean("pinned", false),
             archived = o.optBoolean("archived", false),
             thresholdOverride = o.optInt("thr", 0),
-            order = o.optInt("order", 0)
+            order = o.optInt("order", 0),
+            reminderMode = o.optInt("rm", REMINDER_FOLLOW),
+            windows = mutableListOf<TimeWindow>().also { list ->
+                o.optJSONArray("wins")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        arr.optJSONObject(i)?.let { list.add(TimeWindow.fromJson(it)) }
+                    }
+                }
+            },
+            custom = o.optBoolean("cus", false)
         )
     }
 }
@@ -40,7 +103,9 @@ data class TrackedApp(
 data class DayStat(
     var minutes: Int = 0,
     var manualDone: Boolean = false,
-    var skipped: Boolean = false
+    var skipped: Boolean = false,
+    /** 当日最后一次被提醒的 epoch 毫秒，用于同一款游戏的提醒冷却 */
+    var lastNotifyAt: Long = 0
 ) {
     fun isDone(threshold: Int): Boolean = manualDone || minutes >= threshold
 
@@ -48,13 +113,15 @@ data class DayStat(
         put("m", minutes)
         put("d", manualDone)
         put("s", skipped)
+        put("nt", lastNotifyAt)
     }
 
     companion object {
         fun fromJson(o: JSONObject): DayStat = DayStat(
             minutes = o.optInt("m", 0),
             manualDone = o.optBoolean("d", false),
-            skipped = o.optBoolean("s", false)
+            skipped = o.optBoolean("s", false),
+            lastNotifyAt = o.optLong("nt", 0)
         )
     }
 }
@@ -78,6 +145,14 @@ data class Settings(
     var lastNotifiedSlot: String = "",
     var lastAddGroup: String = DEFAULT_GROUP
 ) {
+    /** 全局默认窗口；配置非法时返回 null */
+    fun defaultWindow(): TimeWindow? {
+        val s = DateUtils.parseTime(windowStart) ?: return null
+        val e = DateUtils.parseTime(windowEnd) ?: return null
+        if (!e.isAfter(s)) return null
+        return TimeWindow(windowStart, windowEnd)
+    }
+
     fun toJson(): JSONObject = JSONObject().apply {
         put("ws", windowStart)
         put("we", windowEnd)
@@ -174,6 +249,65 @@ data class AppState(
             val st = statOf(date, app.pkg)
             !st.isDone(thresholdFor(app)) && !st.skipped
         }
+
+    /** 这款游戏生效的提醒时间段；空列表表示不提醒 */
+    fun windowsFor(app: TrackedApp): List<TimeWindow> {
+        if (app.archived) return emptyList()
+        val fallback = listOfNotNull(settings.defaultWindow())
+        return when (app.reminderMode) {
+            REMINDER_OFF -> emptyList()
+            REMINDER_CUSTOM -> app.windows.filter { it.isValid() }.ifEmpty { fallback }
+            else -> fallback
+        }
+    }
+
+    /** 所有参与提醒的游戏时间段并集 */
+    fun reminderWindows(): List<TimeWindow> =
+        apps.filter { !it.archived }.flatMap { windowsFor(it) }.distinct()
+
+    fun isInReminderWindow(app: TrackedApp, t: LocalTime): Boolean =
+        windowsFor(app).any { it.contains(t) }
+
+    /** 今天还有需要提醒的未完成项吗（与是否在窗口内、是否在冷却期无关） */
+    fun hasReminderPending(date: String): Boolean =
+        orderedForDisplay().any { app ->
+            val st = statOf(date, app.pkg)
+            !st.isDone(thresholdFor(app)) && !st.skipped && windowsFor(app).isNotEmpty()
+        }
+
+    /** 此刻在自己的窗口内、未完成、未跳过的游戏（不看冷却期，用于用户主动操作后的刷新） */
+    fun pendingInWindow(date: String, time: LocalTime): List<TrackedApp> =
+        orderedForDisplay().filter { app ->
+            val st = statOf(date, app.pkg)
+            !st.isDone(thresholdFor(app)) && !st.skipped && isInReminderWindow(app, time)
+        }
+
+    /** 此刻该提醒的游戏：在窗口内 + 不在 60 分钟冷却期内 */
+    fun pendingNow(
+        date: String,
+        time: LocalTime,
+        nowMs: Long = System.currentTimeMillis()
+    ): List<TrackedApp> =
+        pendingInWindow(date, time).filter { app ->
+            nowMs - statOf(date, app.pkg).lastNotifyAt >= NOTIFY_GAP_MS
+        }
+
+    /** 记录这批游戏刚被提醒的时间，用于冷却 */
+    fun markNotified(date: String, pkgs: List<String>, at: Long = System.currentTimeMillis()) {
+        pkgs.forEach { statOf(date, it).lastNotifyAt = at }
+    }
+
+    /** 长按菜单里的提醒摘要文案 */
+    fun reminderSummary(app: TrackedApp): String {
+        if (app.archived) return "已归档"
+        if (app.reminderMode == REMINDER_OFF) return "已关闭"
+        val global = "${settings.windowStart}–${settings.windowEnd}"
+        if (app.reminderMode == REMINDER_CUSTOM) {
+            val own = app.windows.filter { it.isValid() }.joinToString("、") { it.label() }
+            if (own.isNotEmpty()) return own
+        }
+        return "跟随全局（$global）"
+    }
 
     fun doneCount(date: String): Int = orderedForDisplay().count { !statOf(date, it.pkg).skipped && statOf(date, it.pkg).isDone(thresholdFor(it)) }
 

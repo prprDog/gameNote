@@ -18,11 +18,14 @@ class ReminderReceiver : BroadcastReceiver() {
             val s = Store.snapshot()
             val today = DateUtils.todayKey()
             if (s.settings.notifyEnabled) {
-                val pending = s.pending(today)
-                if (pending.isNotEmpty() && ReminderScheduler.insideWindow(s.settings, LocalTime.now())) {
-                    Notifier.showPending(ctx, pending)
-                } else if (pending.isEmpty()) {
+                if (!s.hasReminderPending(today)) {
+                    // 今天需要提醒的都完成了：收起通知
                     Notifier.cancel(ctx)
+                } else {
+                    val pending = s.pendingNow(today, LocalTime.now())
+                    if (pending.isNotEmpty() && Notifier.showPending(ctx, pending)) {
+                        Store.update { st -> st.markNotified(today, pending.map { it.pkg }) }
+                    }
                 }
             }
             WidgetRenderer.updateAll(ctx)

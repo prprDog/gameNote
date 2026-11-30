@@ -162,7 +162,7 @@ private fun StreakRow(app: TrackedApp, state: AppState, showGroup: Boolean = fal
             .padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AppIcon(app.pkg, 30.dp)
+        AppIcon(app.pkg, 30.dp, label = app.label, custom = app.custom)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(

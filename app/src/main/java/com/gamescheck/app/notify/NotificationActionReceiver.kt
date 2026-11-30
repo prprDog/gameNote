@@ -19,8 +19,14 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 Notifier.ACTION_SKIP -> {
                     if (pkg != null) Tasks.toggleSkip(ctx, pkg)
                     TodaySync.sync(ctx)
-                    val pending = Store.snapshot().pending(DateUtils.todayKey())
-                    if (pending.isEmpty()) Notifier.cancel(ctx) else Notifier.showPending(ctx, pending)
+                    val s = Store.snapshot()
+                    val today = DateUtils.todayKey()
+                    val remaining = s.pendingInWindow(today, java.time.LocalTime.now())
+                    if (remaining.isEmpty()) {
+                        Notifier.cancel(ctx)
+                    } else if (Notifier.showPending(ctx, remaining)) {
+                        Store.update { st -> st.markNotified(today, remaining.map { it.pkg }) }
+                    }
                 }
 
                 Notifier.ACTION_OPEN -> {

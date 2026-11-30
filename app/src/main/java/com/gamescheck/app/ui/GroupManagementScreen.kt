@@ -242,7 +242,7 @@ private fun GroupGameRow(app: TrackedApp, state: AppState, today: String) {
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AppIcon(app.pkg, 28.dp, if (app.archived) 0.45f else 1f)
+        AppIcon(app.pkg, 28.dp, if (app.archived) 0.45f else 1f, label = app.label, custom = app.custom)
         Spacer(Modifier.width(10.dp))
         Text(
             app.label,

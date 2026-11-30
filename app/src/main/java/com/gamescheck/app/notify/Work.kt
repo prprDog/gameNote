@@ -22,14 +22,15 @@ class RefreshWorker(appContext: Context, params: WorkerParameters) :
             WidgetRenderer.updateAll(applicationContext)
             val s = Store.snapshot()
             if (s.settings.notifyEnabled) {
-                val pending = s.pending(DateUtils.todayKey())
-                if (pending.isEmpty()) {
+                val today = DateUtils.todayKey()
+                if (!s.hasReminderPending(today)) {
                     Notifier.cancel(applicationContext)
-                } else if (ReminderScheduler.insideWindow(s.settings, java.time.LocalTime.now())) {
-                    val slot = DateUtils.todayKey() + "@" + java.time.LocalTime.now().hour + ":" + (java.time.LocalTime.now().minute / 30)
-                    if (slot != s.settings.lastNotifiedSlot) {
+                } else {
+                    val pending = s.pendingNow(today, java.time.LocalTime.now())
+                    if (pending.isNotEmpty() &&
                         Notifier.showPending(applicationContext, pending)
-                        Store.update { it.settings.lastNotifiedSlot = slot }
+                    ) {
+                        Store.update { st -> st.markNotified(today, pending.map { it.pkg }) }
                     }
                 }
             }
