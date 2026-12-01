@@ -502,6 +502,12 @@ fun AppMenuDialog(app: TrackedApp, onDismiss: () -> Unit, onManageGroups: () -> 
         title = { Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (!app.custom) {
+                    MenuAction("打开游戏") {
+                        Tasks.launch(ctx, app.pkg)
+                        onDismiss()
+                    }
+                }
                 MenuAction(if (stat.isDone(threshold)) "取消完成标记" else "标记完成") {
                     Tasks.toggleManualDone(ctx, app.pkg)
                     onDismiss()
@@ -642,26 +648,20 @@ fun ReminderSettingsDialog(app: TrackedApp, onDismiss: () -> Unit, onSaved: () -
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            OutlinedTextField(
+                            TimePickerField(
+                                label = "开始",
                                 value = row.first,
-                                onValueChange = { v ->
-                                    rows = rows.toMutableList()
-                                        .also { it[i] = v to row.second }
-                                },
-                                singleLine = true,
-                                label = { Text("开始") },
                                 modifier = Modifier.weight(1f)
-                            )
-                            OutlinedTextField(
+                            ) { v ->
+                                rows = rows.toMutableList().also { it[i] = v to row.second }
+                            }
+                            TimePickerField(
+                                label = "结束",
                                 value = row.second,
-                                onValueChange = { v ->
-                                    rows = rows.toMutableList()
-                                        .also { it[i] = row.first to v }
-                                },
-                                singleLine = true,
-                                label = { Text("结束") },
                                 modifier = Modifier.weight(1f)
-                            )
+                            ) { v ->
+                                rows = rows.toMutableList().also { it[i] = row.first to v }
+                            }
                             TextButton(onClick = {
                                 rows = rows.filterIndexed { idx, _ -> idx != i }
                             }) { Text("删") }
@@ -837,26 +837,22 @@ fun TimeWindowDialog(onDismiss: () -> Unit) {
         text = {
             Column {
                 Text(
-                    "只在窗口内提醒；窗口外不会打扰。格式 24 小时制 HH:mm",
+                    "只在窗口内提醒；窗口外不会打扰。点时间用表盘选择",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
+                    TimePickerField(
+                        label = "开始",
                         value = start,
-                        onValueChange = { start = it },
-                        singleLine = true,
-                        label = { Text("开始") },
                         modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
+                    ) { start = it }
+                    TimePickerField(
+                        label = "结束",
                         value = end,
-                        onValueChange = { end = it },
-                        singleLine = true,
-                        label = { Text("结束") },
                         modifier = Modifier.weight(1f)
-                    )
+                    ) { end = it }
                 }
                 error?.let {
                     Spacer(Modifier.height(6.dp))

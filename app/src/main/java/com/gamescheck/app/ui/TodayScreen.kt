@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
@@ -57,6 +58,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -492,22 +494,12 @@ private fun AppRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .combinedClickable(
-                        onClick = {
-                            if (open) {
-                                onOpenChange(false)
-                            } else if (app.custom) {
-                                Toast.makeText(
-                                    ctx,
-                                    "自定义应用无法直接启动，左滑或长按可标记完成",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } else if (AppScanner.isInstalled(ctx, app.pkg)) {
-                                Tasks.launch(ctx, app.pkg)
-                            }
-                        },
-                        onLongClick = onLongPress
-                    )
+                    .pointerInput(app.pkg, open) {
+                        detectTapGestures(
+                            onTap = { if (open) onOpenChange(false) },
+                            onLongPress = { onLongPress() }
+                        )
+                    }
                     .background(MaterialTheme.colorScheme.background)
                     .padding(horizontal = 16.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -577,30 +569,16 @@ private fun AppRow(
                 }
                 Spacer(Modifier.width(8.dp))
                 when {
-                    done -> Box(
-                        Modifier
-                            .size(22.dp)
-                            .background(doneColor(), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
+                    done -> Text(
+                        "已完成",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = doneColor()
+                    )
 
                     st.skipped -> Text(
                         "已跳过",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    else -> Box(
-                        Modifier
-                            .size(22.dp)
-                            .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
                     )
                 }
             }
