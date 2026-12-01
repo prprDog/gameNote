@@ -568,18 +568,23 @@ private fun AppRow(
                     }
                 }
                 Spacer(Modifier.width(8.dp))
-                when {
-                    done -> Text(
-                        "已完成",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = doneColor()
-                    )
+                Box(
+                    modifier = Modifier.width(52.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    when {
+                        done -> Text(
+                            "已完成",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = doneColor()
+                        )
 
-                    st.skipped -> Text(
-                        "已跳过",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        st.skipped -> Text(
+                            "已跳过",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
