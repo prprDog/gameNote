@@ -309,6 +309,19 @@ data class AppState(
         return "跟随全局（$global）"
     }
 
+    /** 今日页行内的提醒时间小标签 */
+    fun reminderChipLabel(app: TrackedApp): String {
+        if (app.reminderMode == REMINDER_OFF) return "不提醒"
+        if (app.reminderMode == REMINDER_CUSTOM) {
+            val ws = app.windows.filter { it.isValid() }
+            when {
+                ws.size == 1 -> return "${ws[0].start}–${ws[0].end}"
+                ws.size > 1 -> return "${ws[0].start} 等 ${ws.size} 段"
+            }
+        }
+        return "${settings.windowStart}–${settings.windowEnd}"
+    }
+
     fun doneCount(date: String): Int = orderedForDisplay().count { !statOf(date, it.pkg).skipped && statOf(date, it.pkg).isDone(thresholdFor(it)) }
 
     fun targetCount(date: String): Int = orderedForDisplay().count { !statOf(date, it.pkg).skipped }

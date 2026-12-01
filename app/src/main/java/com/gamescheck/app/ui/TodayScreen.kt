@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -63,6 +64,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.gamescheck.app.data.AppScanner
 import com.gamescheck.app.data.AppState
+import com.gamescheck.app.data.REMINDER_CUSTOM
+import com.gamescheck.app.data.REMINDER_OFF
 import com.gamescheck.app.data.Tasks
 import com.gamescheck.app.data.TrackedApp
 import com.gamescheck.app.util.AppIcons
@@ -91,6 +94,7 @@ fun TodayScreen(
     val rest = ordered.filter { !it.pinned }
     var openPkg by remember { mutableStateOf<String?>(null) }
     var removeTarget by remember { mutableStateOf<TrackedApp?>(null) }
+    var reminderTarget by remember { mutableStateOf<TrackedApp?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -114,6 +118,7 @@ fun TodayScreen(
                     open = openPkg == app.pkg,
                     onOpenChange = { open -> openPkg = if (open) app.pkg else null },
                     onRemove = { removeTarget = app },
+                    onEditReminder = { reminderTarget = app },
                     onLongPress = { onLongPress(app) }
                 )
             }
@@ -143,6 +148,7 @@ fun TodayScreen(
                         open = openPkg == app.pkg,
                         onOpenChange = { open -> openPkg = if (open) app.pkg else null },
                         onRemove = { removeTarget = app },
+                        onEditReminder = { reminderTarget = app },
                         onLongPress = { onLongPress(app) }
                     )
                 }
@@ -162,6 +168,7 @@ fun TodayScreen(
                     open = openPkg == app.pkg,
                     onOpenChange = { open -> openPkg = if (open) app.pkg else null },
                     onRemove = { removeTarget = app },
+                    onEditReminder = { reminderTarget = app },
                     onLongPress = { onLongPress(app) }
                 )
             }
@@ -170,6 +177,14 @@ fun TodayScreen(
 
     removeTarget?.let { app ->
         RemoveAppDialog(app = app, onDismiss = { removeTarget = null })
+    }
+
+    reminderTarget?.let { app ->
+        ReminderSettingsDialog(
+            app = app,
+            onDismiss = { reminderTarget = null },
+            onSaved = { reminderTarget = null }
+        )
     }
 }
 
@@ -442,6 +457,7 @@ private fun AppRow(
     open: Boolean,
     onOpenChange: (Boolean) -> Unit,
     onRemove: () -> Unit,
+    onEditReminder: () -> Unit,
     onLongPress: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -543,11 +559,21 @@ private fun AppRow(
                         st.minutes > 0 -> "${st.minutes} 分钟 · 阈值 $threshold′"
                         else -> "今天还没打开 · 阈值 $threshold′"
                     }
-                    Text(
-                        sub,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            sub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        ReminderChip(app = app, state = state, onClick = onEditReminder)
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
                 when {
@@ -579,6 +605,46 @@ private fun AppRow(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReminderChip(app: TrackedApp, state: AppState, onClick: () -> Unit) {
+    val off = app.reminderMode == REMINDER_OFF
+    val custom = app.reminderMode == REMINDER_CUSTOM
+    val background = when {
+        off -> MaterialTheme.colorScheme.surfaceVariant
+        custom -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val foreground = when {
+        off -> MaterialTheme.colorScheme.outline
+        custom -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        modifier = Modifier
+            .widthIn(max = 108.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(background)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 7.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Default.Notifications,
+            contentDescription = "提醒时间",
+            tint = foreground,
+            modifier = Modifier.size(12.dp)
+        )
+        Spacer(Modifier.width(3.dp))
+        Text(
+            state.reminderChipLabel(app),
+            style = MaterialTheme.typography.labelSmall,
+            color = foreground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

@@ -696,12 +696,12 @@ fun ReminderSettingsDialog(app: TrackedApp, onDismiss: () -> Unit, onSaved: () -
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(3, 5, 10, 15, 30).forEach { v ->
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(listOf(3, 5, 10, 15, 30)) { v ->
                             FilterChip(
                                 selected = thresholdText == v.toString(),
                                 onClick = { thresholdText = v.toString() },
-                                label = { Text("$v′") }
+                                label = { Text("$v′", maxLines = 1) }
                             )
                         }
                     }
